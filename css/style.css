@@ -1,0 +1,786 @@
+/* ============================================================
+   DARK NIGHTS  —  theme: black + red
+   ============================================================ */
+:root{
+  --red:        #c1000f;
+  --red-bright: #ff2020;
+  --red-glow:   rgba(200,0,15,.55);
+  --ink:        #050507;
+  --bone:       #e6e2df;
+  --horror: Impact, Haettenschweiler, 'Arial Narrow Bold', 'Arial Black', sans-serif;
+  --mono: 'Consolas', 'Courier New', monospace;
+}
+
+/* ---------- per-game colour ----------
+   Every red in the UI resolves through the four --red* variables, so a game
+   re-themes by overriding them on <body> rather than by restyling components.
+   Game 2 "The New Opening" is blue; Games 3 and 4 add a block like this one. */
+body.theme-blue{
+  --red:        #0f5fc1;
+  --red-bright: #35a8ff;
+  --red-glow:   rgba(20,110,220,.55);
+}
+/* The components below hard-code their reds rather than reading the variables,
+   so the blue game restates them. Everything else re-themes for free. */
+body.theme-blue .btn.final{
+  border-color:#3fb0ff;
+  box-shadow:0 0 30px rgba(30,140,255,.50), inset 0 0 34px rgba(10,80,180,.55);
+  animation:finalPulseBlue 2.1s ease-in-out infinite;
+}
+@keyframes finalPulseBlue{
+  0%,100%{ box-shadow:0 0 24px rgba(30,140,255,.38), inset 0 0 30px rgba(10,80,180,.45); }
+  50%    { box-shadow:0 0 46px rgba(60,170,255,.80), inset 0 0 44px rgba(14,100,220,.70); }
+}
+body.theme-blue .btn.final small{ color:#9fd6ff; }
+body.theme-blue .btn.done{ border-color:#0a4a7a; }
+body.theme-blue .btn.done small{ color:#4aa0d8; }
+body.theme-blue .btn.locked{ color:#41576e; border-color:#192b3a; }
+body.theme-blue .btn.locked small{ color:#33475c; }
+body.theme-blue .btn small{ color:#6f8ba0; }
+body.theme-blue .btn:hover small{ color:#a9cfe6; }
+body.theme-blue .btn.ghost{ color:#76a0c8; border-color:#10344f; }
+body.theme-blue .btn.ghost:hover{ color:#55c8ff; box-shadow:0 0 18px rgba(20,110,220,.4); }
+body.theme-blue .linkish{ color:#7191a6; }
+body.theme-blue .linkish:hover{ color:#3aa6ff; }
+body.theme-blue h2.sub{ color:#93b3c8; }
+/* The death note hard-codes its reds like the rest of this list, and it is the
+   only text on Game 2's options screen, so it has to come along too. */
+body.theme-blue .note{ color:#8298a8; }
+body.theme-blue .note b{ color:#5cbcff; }
+/* Game 2 gets its own photo behind the night list, not Game 1's. The source is a
+   screenshot with its own menu printed down the left — title, New Game, Continue,
+   a version stamp — so the wash is deliberately lopsided: near-opaque on the left
+   to bury that text, and much lighter on the right so the three of them are
+   actually visible instead of being crushed into the dark with it. */
+body.theme-blue #screen-nights{
+  background-image:
+    radial-gradient(ellipse at 50% 38%, rgba(0,70,150,.26) 0%, rgba(0,0,0,0) 64%),
+    linear-gradient(to right, rgba(3,6,10,.985) 0%,  rgba(3,6,10,.965) 30%,
+                              rgba(3,6,10,.60)  56%, rgba(3,6,10,.32)  100%),
+    linear-gradient(rgba(3,6,10,.94) 0%,  rgba(3,6,10,.60) 9%,  rgba(3,6,10,.15) 26%,
+                    rgba(3,6,10,.30) 58%, rgba(4,7,12,.93) 100%),
+    var(--skin-s2-menu-nights, url('../images/s2-menu-nights.webp'));
+}
+
+*{ box-sizing:border-box; }
+html,body{ height:100%; }
+body{
+  margin:0; background:#000; color:var(--bone);
+  font-family:var(--horror); overflow:hidden;
+  -webkit-user-select:none; user-select:none;
+  cursor:default;
+}
+
+/* ---------- global overlays ---------- */
+#noise{
+  position:fixed; inset:0; width:100%; height:100%;
+  image-rendering:pixelated; opacity:.075;
+  pointer-events:none; z-index:900; mix-blend-mode:screen;
+}
+#scanlines{
+  position:fixed; inset:0; pointer-events:none; z-index:901; opacity:.20;
+  background:repeating-linear-gradient(to bottom,
+     rgba(0,0,0,0) 0px, rgba(0,0,0,0) 2px,
+     rgba(0,0,0,.55) 3px, rgba(0,0,0,.55) 4px);
+}
+/* Menus only — body.ingame overrides both of these, so these numbers never
+   touch the office. Between them they were costing the menu photos more light
+   than the per-screen wash was: an .80 vignette from 42% out crushed the edges
+   of every picture to black, and the scanlines took another slice off the lot.
+   Softened so the art behind the buttons actually reads. */
+#vignette{
+  position:fixed; inset:0; pointer-events:none; z-index:902;
+  background:radial-gradient(ellipse at center, rgba(0,0,0,0) 52%, rgba(0,0,0,.55) 100%);
+}
+
+/* ---------- screens ---------- */
+.screen{
+  position:fixed; inset:0; display:none;
+  flex-direction:column; align-items:center; justify-content:center;
+  padding:40px 20px; z-index:10;
+  background:
+    radial-gradient(ellipse at 50% 38%, rgba(140,0,12,.24) 0%, rgba(0,0,0,0) 64%),
+    linear-gradient(rgba(4,4,6,.40), rgba(6,4,6,.76)),
+    repeating-linear-gradient(115deg, #0a090c 0 3px, #0e0c11 3px 6px),
+    #050506;
+}
+.screen.active{ display:flex; }
+
+/* Each menu gets its own photo behind the same two gradients: the red wash that
+   keeps the theme, then a darkening pass so the buttons stay readable over the
+   picture. The diagonal weave from .screen is dropped here — the photo is the
+   texture now. */
+#screen-main, #screen-games, #screen-nights{
+  background-repeat:no-repeat; background-position:center; background-size:cover;
+  background-color:#050506;
+}
+#screen-main{
+  background-image:
+    radial-gradient(ellipse at 50% 38%, rgba(150,0,14,.28) 0%, rgba(0,0,0,0) 62%),
+    linear-gradient(rgba(4,4,6,.34), rgba(6,4,6,.66)),
+    var(--skin-s1-menu-main, url('../images/s1-menu-main.webp'));
+}
+#screen-games{
+  background-image:
+    radial-gradient(ellipse at 50% 38%, rgba(140,0,12,.20) 0%, rgba(0,0,0,0) 64%),
+    linear-gradient(rgba(4,4,6,.36), rgba(6,4,6,.68)),
+    var(--skin-s1-menu-games, url('../images/s1-menu-games.webp'));
+}
+#screen-nights{
+  background-image:
+    radial-gradient(ellipse at 50% 38%, rgba(140,0,12,.22) 0%, rgba(0,0,0,0) 64%),
+    linear-gradient(rgba(4,4,6,.40), rgba(6,4,6,.70)),
+    var(--skin-s1-menu-nights, url('../images/s1-menu-nights.webp'));
+}
+
+.scroller{ width:100%; max-height:100%; overflow-y:auto; display:flex;
+  flex-direction:column; align-items:center; padding:10px 0; }
+.scroller::-webkit-scrollbar{ width:10px; }
+.scroller::-webkit-scrollbar-track{ background:#0a0a0c; }
+.scroller::-webkit-scrollbar-thumb{ background:#3a0008; border:1px solid #6b0010; }
+
+/* ---------- titles ---------- */
+h1.title{
+  margin:0 0 8px; font-size:clamp(54px, 11vw, 132px); line-height:.92;
+  letter-spacing:.10em; text-transform:uppercase; color:#f3eeee;
+  text-shadow:
+     0 0 6px rgba(255,255,255,.25),
+     0 0 22px var(--red-glow),
+     0 0 55px rgba(190,0,14,.55),
+     0 5px 0 #180003;
+  animation:flick 6.5s infinite steps(1,end);
+}
+@keyframes flick{
+  0%,94%,100%{ opacity:1; }
+  95%{ opacity:.28; } 96%{ opacity:1; }
+  97%{ opacity:.45; } 98%{ opacity:.92; }
+}
+/* These two sit straight on the photo with no panel behind them, so they were
+   the only text that lost contrast when the menu art was brightened. Lifted to
+   match, and given a shadow so they hold up over a light patch of picture. */
+h2.sub{
+  margin:0 0 34px; font-family:var(--mono); font-size:14px; letter-spacing:.45em;
+  text-transform:uppercase; color:#b28e91; font-weight:400;
+  text-shadow:0 1px 3px rgba(0,0,0,.85);
+}
+h2.heading{
+  margin:0 0 6px; font-size:clamp(38px,6.5vw,72px); letter-spacing:.08em;
+  text-transform:uppercase; color:#f0eaea;
+  text-shadow:0 0 18px var(--red-glow), 0 0 46px rgba(170,0,12,.45), 0 4px 0 #150003;
+}
+
+/* ---------- buttons ---------- */
+.btn{
+  position:relative; display:block; width:min(520px, 88vw);
+  margin:11px 0; padding:19px 26px;
+  background:#000; color:var(--red-bright);
+  border:3px solid var(--red);
+  font-family:var(--horror); font-size:clamp(24px,3.4vw,33px);
+  letter-spacing:.14em; text-transform:uppercase; text-align:center;
+  cursor:pointer; overflow:hidden;
+  box-shadow: 0 0 20px rgba(150,0,12,.30), inset 0 0 26px rgba(120,0,10,.30);
+  transition:transform .10s ease, box-shadow .18s ease, color .18s ease, border-color .18s ease;
+}
+.btn::after{ /* scanline sheen inside the button */
+  content:''; position:absolute; inset:0; pointer-events:none; opacity:.30;
+  background:repeating-linear-gradient(to bottom,
+    rgba(0,0,0,0) 0 2px, rgba(0,0,0,.45) 3px 4px);
+}
+.btn:hover{
+  color:#fff; border-color:var(--red-bright); transform:translateY(-2px);
+  box-shadow:0 0 34px rgba(230,0,18,.62), inset 0 0 40px rgba(170,0,14,.48);
+}
+.btn:active{ transform:translateY(0) scale(.985); }
+.btn small{
+  display:block; margin-top:6px; font-family:var(--mono); font-size:11px;
+  letter-spacing:.30em; color:#9a6f72; text-transform:uppercase;
+}
+.btn:hover small{ color:#d8a3a6; }
+
+.btn.locked{
+  color:#5e4145; border-color:#35191d; cursor:not-allowed;
+  box-shadow:none; background:#040404;
+}
+.btn.locked:hover{ transform:none; color:#5e4145; border-color:#35191d; box-shadow:none; }
+.btn.locked small{ color:#4a3034; }
+
+.btn.done{ border-color:#7a0a14; }
+.btn.done small{ color:#c4363f; }
+
+.btn.final{
+  border-color:#ff2a2a; color:#fff;
+  box-shadow:0 0 30px rgba(255,20,20,.50), inset 0 0 34px rgba(190,0,10,.55);
+  animation:finalPulse 2.1s ease-in-out infinite;
+}
+@keyframes finalPulse{
+  0%,100%{ box-shadow:0 0 24px rgba(255,20,20,.38), inset 0 0 30px rgba(190,0,10,.45); }
+  50%    { box-shadow:0 0 46px rgba(255,30,30,.80), inset 0 0 44px rgba(230,0,14,.70); }
+}
+.btn.final small{ color:#ff8a8a; }
+
+.btn.ghost{
+  width:auto; min-width:220px; padding:12px 30px; margin-top:26px;
+  font-size:19px; color:#a8767a; border-color:#4a1016; letter-spacing:.22em;
+  box-shadow:none;
+}
+.btn.ghost:hover{ color:#ff5555; border-color:var(--red); box-shadow:0 0 18px rgba(150,0,12,.4); }
+
+.linkish{
+  margin-top:20px; font-family:var(--mono); font-size:11px; letter-spacing:.28em;
+  color:#8b6569; text-transform:uppercase; cursor:pointer; background:none;
+  border:none; padding:6px; text-shadow:0 1px 3px rgba(0,0,0,.85);
+}
+.linkish:hover{ color:#c33; }
+
+/* ---------- gameplay / briefing screen ---------- */
+.brief{
+  width:min(980px,94vw); background:rgba(4,4,6,.72);
+  border:2px solid #4d0a12; padding:26px 30px; margin-bottom:8px;
+  box-shadow:inset 0 0 40px rgba(90,0,8,.28);
+}
+.brief h3{
+  margin:0 0 14px; font-size:24px; letter-spacing:.16em; color:#ff3a3a;
+  text-transform:uppercase; text-shadow:0 0 14px rgba(200,0,14,.5);
+}
+.cols{ display:grid; grid-template-columns:1fr 1fr; gap:8px 34px; }
+@media (max-width:760px){ .cols{ grid-template-columns:1fr; } }
+.row{
+  display:flex; justify-content:space-between; gap:14px; align-items:baseline;
+  font-family:var(--mono); font-size:13.5px; color:#c3b8b8;
+  padding:5px 0; border-bottom:1px dotted #2a1418;
+}
+.row b{ color:#ff5c5c; font-weight:700; letter-spacing:.06em; white-space:nowrap; }
+.row span{ text-align:right; color:#a99b9b; }
+.dossier{ font-family:var(--mono); font-size:13px; color:#b3a7a7; line-height:1.65; }
+.dossier em{ color:#ff5c5c; font-style:normal; font-weight:700; }
+
+/* ---------- skins panel ----------
+   The Skins button lives in the top-right of the night list, on every season,
+   and its panel drops down under it. Both read the --red* variables and
+   nothing hard-coded, so each season's theme block colours them without a
+   line of its own. The panel's buttons are the house .btn, compacted the way
+   the night list's are; the chosen skin wears .on, the "?" slots wear .locked. */
+.skins-btn, .corner-btn, .custom-btn{
+  position:absolute; top:22px; right:26px; z-index:30;
+  background:rgba(0,0,0,.74); color:var(--red-bright); border:2px solid var(--red);
+  font-family:var(--horror); font-size:18px; letter-spacing:.22em; text-transform:uppercase;
+  padding:9px 22px; cursor:pointer; box-shadow:0 0 14px var(--red-glow);
+  transition:color .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.skins-btn:hover, .corner-btn:hover, .custom-btn:hover{ color:#fff; border-color:var(--red-bright); box-shadow:0 0 26px var(--red-glow); }
+/* Custom Night lives in the opposite corner of Game 1's night list. */
+.custom-btn{ top:auto; right:auto; bottom:22px; left:26px; }
+.custom-btn[hidden]{ display:none; }
+
+/* ---------- custom night ----------
+   Seven cards in a row: name, icon, dial. Hovering a card lights it up and the
+   wheel turns the number under it (custom.js). The screen wears Game 1's
+   house red, so nothing here needs a theme block. */
+.cn-grid{
+  display:flex; flex-wrap:wrap; justify-content:center; gap:14px 10px;
+  width:min(1240px, 96vw); margin:6px 0 20px;
+}
+.cn-card{
+  display:flex; flex-direction:column; align-items:center; gap:8px;
+  padding:10px 10px 8px; cursor:pointer; user-select:none;
+  background:rgba(0,0,0,.72); border:2px solid #4a1016;
+  box-shadow:0 0 14px rgba(150,0,12,.18), inset 0 0 20px rgba(0,0,0,.6);
+  transition:border-color .15s ease, box-shadow .15s ease, transform .1s ease;
+}
+.cn-card:hover{
+  border-color:var(--red-bright); transform:translateY(-3px);
+  box-shadow:0 0 30px rgba(230,0,18,.62), inset 0 0 26px rgba(150,0,12,.35);
+}
+.cn-name{
+  font-family:var(--horror); font-size:16px; letter-spacing:.16em; text-transform:uppercase;
+  color:var(--red-bright); text-shadow:0 0 10px var(--red-glow); white-space:nowrap;
+}
+.cn-icon{
+  /* The icons are 150x200. Sized off the viewport so all seven stay on ONE row
+     and the Play button under them is never pushed below the fold. */
+  width:clamp(64px, 8vw, 120px); aspect-ratio:3 / 4;
+  background:#000 center/cover no-repeat; border:2px solid #2a0a0e;
+  filter:saturate(.85) brightness(.9); transition:filter .15s ease;
+}
+.cn-card:hover .cn-icon{ filter:none; }
+.cn-num{
+  font-family:var(--mono); font-size:30px; font-weight:700; line-height:1;
+  color:#efe6e6; text-shadow:0 0 12px var(--red-glow); min-width:2ch; text-align:center;
+}
+.cn-play{ width:min(420px, 88vw); margin-top:4px; }
+@media (max-height: 640px){
+  .cn-icon{ width:clamp(56px, 6.5vw, 96px); }
+  .cn-num{ font-size:24px; }
+  .cn-name{ font-size:14px; }
+}
+/* The Users button doubles as the open save's name, which can be 20 characters. */
+.corner-btn{ max-width:min(320px, 40vw); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+/* ---------- users ----------
+   The Users screen and its two-step Create / Open form. House colours: both
+   are shared screens, so they never wear a season theme. */
+.users-panel{
+  width:min(560px, 94vw); max-height:86vh; overflow-y:auto;
+  display:flex; flex-direction:column; align-items:center;
+  background:rgba(4,4,6,.82); border:2px solid #4d0a12; padding:22px 26px 20px;
+  box-shadow:inset 0 0 40px rgba(90,0,8,.28), 0 0 30px rgba(0,0,0,.6);
+}
+.users-panel.narrow{ width:min(460px, 94vw); }
+.users-panel .heading{ font-size:clamp(30px,5vw,48px); margin-bottom:4px; }
+.users-panel .note{ margin:0 0 14px; }
+.users-panel .note.small{ font-size:11px; letter-spacing:.16em; opacity:.75; margin:12px 0 0; }
+.users-panel .note.err{ color:#ff6a6a; min-height:20px; margin:0 0 8px; letter-spacing:.16em; }
+.users-panel .btn{ width:min(380px, 100%); padding:12px 22px; margin:6px 0; font-size:clamp(19px,2.5vw,24px); }
+.btn.danger{ color:#ff6a6a; border-color:#7a1414; }
+.btn.danger:hover{ color:#fff; border-color:#ff3a3a; }
+.sv-list{ width:100%; min-height:104px; max-height:38vh; overflow-y:auto; margin:12px 0 0; }
+.sv-list::-webkit-scrollbar{ width:8px; }
+.sv-list::-webkit-scrollbar-track{ background:#0a0a0c; }
+.sv-list::-webkit-scrollbar-thumb{ background:#3a0008; border:1px solid #6b0010; }
+.sv-msg{ text-align:center; font-family:var(--mono); font-size:12px; letter-spacing:.22em;
+  text-transform:uppercase; color:#8b6569; padding:26px 0; }
+.sv-row{
+  display:flex; align-items:center; justify-content:space-between; gap:14px; cursor:pointer;
+  padding:10px 16px; margin:6px 0; background:#000; border:2px solid #35191d;
+  transition:border-color .15s ease, background .15s ease;
+}
+.sv-row:hover, .sv-row.me{ border-color:var(--red); background:#12060a; }
+.sv-name{ font-family:var(--horror); font-size:22px; letter-spacing:.12em; text-transform:uppercase; color:#f0eaea; }
+.sv-lvl{ font-family:var(--mono); font-size:11px; letter-spacing:.22em; text-transform:uppercase; color:#9a6f72; margin-top:3px; }
+.sv-lock{ font-size:20px; color:var(--red-bright); }
+.fld{
+  width:min(380px, 100%); margin:8px 0 10px; padding:12px 14px;
+  background:#000; color:#f0eaea; border:2px solid var(--red);
+  font-family:var(--mono); font-size:18px; letter-spacing:.18em; text-align:center; outline:none;
+}
+.fld:focus{ border-color:var(--red-bright); box-shadow:0 0 18px var(--red-glow); }
+.fld::placeholder{ color:#6b4a4e; letter-spacing:.12em; }
+.form-btns{ display:flex; gap:14px; justify-content:center; width:100%; }
+.form-btns .btn{ width:150px; }
+.skins-box{
+  position:absolute; top:72px; right:26px; z-index:31;
+  width:min(340px, calc(100vw - 52px)); max-height:calc(100% - 100px); overflow-y:auto;
+  display:none; flex-direction:column; align-items:center;
+  padding:16px 18px 18px; background:rgba(4,4,6,.94);
+  border:2px solid var(--red);
+  box-shadow:0 0 30px var(--red-glow), inset 0 0 30px rgba(0,0,0,.6);
+}
+.skins-box.open{ display:flex; }
+.skins-box h3{
+  margin:0 0 10px; font-size:22px; letter-spacing:.18em; text-transform:uppercase;
+  color:var(--red-bright); text-shadow:0 0 14px var(--red-glow);
+}
+.skins-box .btn{ width:100%; padding:9px 16px; margin:5px 0; font-size:20px; }
+.skins-box .btn small{ margin-top:2px; font-size:10px; }
+.skins-box .btn.on{
+  border-color:var(--red-bright); color:#fff; cursor:default;
+  box-shadow:0 0 18px var(--red-glow), inset 0 0 26px rgba(0,0,0,.5);
+}
+.skins-box .btn.on:hover{ transform:none; }
+.skins-box .btn.ghost{ width:auto; min-width:0; margin-top:12px; padding:7px 22px; font-size:15px; }
+.skins-box::-webkit-scrollbar{ width:8px; }
+.skins-box::-webkit-scrollbar-track{ background:#0a0a0c; }
+.skins-box::-webkit-scrollbar-thumb{ background:var(--red); }
+
+/* ---------- library ----------
+   Its own palette, deliberately: the book is brown and plain, and it is a
+   shared screen (menu.js SHARED_SCREENS), so no season's theme reaches it.
+   The intro clip plays on a black screen first; the book is a leather cover
+   with a parchment page inside and four coloured tabs across the top. */
+#screen-library-intro{ background:#000; padding:0; }
+#libraryVideo{ max-width:100%; max-height:100%; width:auto; height:auto; background:#000; cursor:pointer; }
+
+#screen-library{
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(120,80,40,.18) 0%, rgba(0,0,0,0) 65%),
+    #1a120c;
+}
+.book{
+  width:min(920px, 94vw); height:min(640px, 74vh);
+  display:flex; flex-direction:column;
+  background:#4a3320; border:3px solid #2b1d12; border-radius:6px;
+  box-shadow:0 0 0 2px #6b4a2b inset, 0 18px 40px rgba(0,0,0,.6);
+  padding:0 18px 18px;
+}
+.tabs{ display:flex; gap:8px; padding:12px 0 10px; }
+.tab{
+  flex:1; padding:12px 8px; cursor:pointer;
+  font-family:var(--horror); font-size:clamp(16px,2.2vw,22px); letter-spacing:.14em;
+  text-transform:uppercase; border:2px solid rgba(0,0,0,.45); border-bottom-width:4px;
+  opacity:.72; transition:opacity .15s ease, transform .1s ease;
+}
+.tab:hover{ opacity:.92; }
+.tab.on{ opacity:1; transform:translateY(2px); border-bottom-color:transparent; }
+.tab.brown{ background:#8a6238; color:#f2e6cc; }
+.tab.grey{  background:#4b515a; color:#e4e8ee; }   /* Extras: bare-metal grey, the endoskeleton's colour */
+.tab.red{   background:#8b1a1a; color:#f6e9e9; }
+.tab.black{ background:#0a0a0a; color:#b3001b; text-shadow:0 0 8px rgba(179,0,27,.6); }
+
+.page{
+  display:none; flex:1; min-height:0; overflow-y:auto;
+  background:#e3d3ad; color:#2b1d12; border:2px solid #b89c6a; padding:20px 26px;
+  box-shadow:inset 0 0 40px rgba(90,60,20,.25);
+  flex-direction:column;
+}
+.page.on{ display:flex; }
+.entry{ display:flex; gap:26px; align-items:flex-start; flex:1; }
+.portrait{
+  flex:0 0 120px; width:120px; height:120px;             /* the 1:1 square */
+  background:#c9b48a center/cover no-repeat; border:3px solid #6b4a2b;
+  box-shadow:0 2px 8px rgba(0,0,0,.35);
+}
+.words{ flex:1; min-width:0; }
+.words h3{
+  margin:0 0 10px; font-family:var(--horror); font-size:clamp(24px,3.4vw,34px);
+  letter-spacing:.08em; text-transform:uppercase; color:#3a2413;
+}
+.words p{ margin:0; font-family:var(--mono); font-size:13px; line-height:1.6; color:#3d2b1c; }
+.words p em{ font-style:normal; font-weight:700; color:#7a1414; }
+.empty{
+  margin:auto; font-family:var(--mono); font-size:13px; letter-spacing:.3em;
+  text-transform:uppercase; color:#8a7455; text-align:center;
+}
+.pager{
+  display:flex; justify-content:center; align-items:center; gap:22px;
+  margin-top:12px; font-family:var(--mono); font-size:13px; letter-spacing:.3em; color:#6b4a2b;
+}
+.arrow{
+  background:none; border:2px solid #6b4a2b; color:#4a3320; width:40px; height:34px;
+  font-size:14px; cursor:pointer; transition:background .15s ease;
+}
+.arrow:hover{ background:#c9b48a; }
+.arrow:disabled{ opacity:.35; cursor:default; background:none; }
+.page::-webkit-scrollbar{ width:8px; }
+.page::-webkit-scrollbar-track{ background:#c9b48a; }
+.page::-webkit-scrollbar-thumb{ background:#6b4a2b; }
+#screen-library .btn.ghost{ color:#b89c6a; border-color:#4a3320; margin-top:16px; }
+#screen-library .btn.ghost:hover{ color:#f2e6cc; border-color:#8a6238; box-shadow:0 0 18px rgba(138,98,56,.4); }
+
+/* ---------- in-game ---------- */
+/* The canvas draws its own vignette and grain, so the page-wide CRT overlays
+   have to back off during play or the office turns into a black rectangle. */
+/* body.clip is the Library's intro video: the clip is authored dark, so it
+   gets the office's lighter overlays too, or the menu levels turn it to mud. */
+body.ingame #scanlines, body.clip #scanlines{ opacity:.13; }
+body.ingame #noise, body.clip #noise{ opacity:.028; }
+body.ingame #vignette, body.clip #vignette{
+  background:radial-gradient(ellipse at center, rgba(0,0,0,0) 58%, rgba(0,0,0,.40) 100%);
+}
+
+/* Compact lists so all five nights fit on one screen without scrolling. */
+#nightList .btn, #gameList .btn{
+  padding:12px 22px; margin:7px 0; font-size:clamp(19px,2.5vw,26px);
+}
+#nightList .btn small, #gameList .btn small{ margin-top:3px; font-size:10px; }
+#screen-nights .heading, #screen-games .heading{ font-size:clamp(28px,4.6vw,50px); }
+#screen-nights .sub, #screen-games .sub{ margin-bottom:14px; }
+#screen-nights .btn.ghost, #screen-games .btn.ghost{ margin-top:14px; padding:9px 26px; font-size:17px; }
+
+#screen-game{
+  position:fixed; inset:0; display:none; background:#000; z-index:20;
+  align-items:center; justify-content:center;
+}
+#screen-game.active{ display:flex; }
+#game{ display:block; background:#000; }
+
+/* Game 2's mask.
+   It is a DOM layer rather than a canvas draw for two reasons: the put-on art is
+   an 18-frame animated WebP, and ctx.drawImage() only ever paints frame 0 of one
+   of those — as a CSS background it animates properly. The art carries real
+   alpha, so the eye holes show the office on the canvas underneath. JS keeps it
+   aligned to the canvas (see syncMask) since the canvas is letterboxed. */
+#s2mask{
+  position:fixed; display:none; z-index:940; pointer-events:none;
+  background-position:center; background-size:cover; background-repeat:no-repeat;
+}
+#s2mask.on{ display:block; }
+
+/* jumpscare overlay */
+#scare{
+  position:fixed; inset:0; display:none; z-index:1000;
+  background-position:center; background-size:cover; background-repeat:no-repeat;
+  background-color:#000;
+}
+/* The plate is held STILL. It used to run a two-step keyframe animation that
+   jittered translate and scale every 85ms, which is the screen shake that used to
+   come with every jumpscare in all three games; it is gone on purpose, so do not
+   reintroduce an `animation` here.
+
+   What that animation also carried was the brightness floor, and THAT has to
+   stay: the source jumpscare art is very dark — Game 3's plates sit around a
+   subject brightness of 13 even on their brightest frame — and without the lift
+   a scare reads as a black screen instead of a face. So the filter survives as a
+   static declaration, at the value the old animation started on.
+
+   scale(1.19) is the zoom the animation averaged out at, kept so removing the
+   shake does not also change how tightly each plate is framed. */
+#scare.on{
+  display:block;
+  transform:scale(1.19);
+  filter:brightness(2.0) contrast(1.20);
+}
+/* ...but art that is already blazing (Golden Freddy) clips to flat white under
+   that floor, so bright plates go without the boost. Must stay below .on —
+   same specificity, so source order is what lets it win. */
+#scare.bright{ filter:contrast(1.06); }
+
+/* A video scare fills the screen the way the plates do (cover), but takes no
+   brightness lift — the clip is authored at the brightness it means to have. */
+#scareVideo{
+  position:fixed; inset:0; width:100%; height:100%; display:none; z-index:1000;
+  object-fit:cover; background:#000;
+}
+#scareVideo.on{ display:block; }
+
+/* pause + result overlays */
+.overlay{
+  position:fixed; inset:0; display:none; z-index:950;
+  flex-direction:column; align-items:center; justify-content:center;
+  background:rgba(2,2,3,.90);
+}
+.overlay.active{ display:flex; }
+.bigred{
+  font-size:clamp(52px,10vw,116px); letter-spacing:.12em; text-transform:uppercase;
+  color:#ff1e1e; margin:0 0 6px;
+  text-shadow:0 0 24px rgba(220,0,16,.8), 0 0 70px rgba(160,0,10,.6);
+}
+.note{
+  font-family:var(--mono); font-size:14px; letter-spacing:.22em; color:#94787b;
+  text-transform:uppercase; margin:0 0 30px; text-align:center; line-height:1.9;
+}
+.note b{ color:#ff5c5c; }
+
+/* ---------- death sequence ----------
+   Dying runs two screens back to back: the GAME OVER card, which carries no
+   controls at all and gives way after GAMEOVER_SECS or the moment SPACE is
+   pressed, and then the options screen, which waits on a button. Both are full
+   photos, so they override the flat wash .overlay paints. */
+.overlay.shot{
+  background:#000 center/cover no-repeat;
+}
+/* One card for every season and every night. It is deliberately NOT named
+   s1-* : nothing about it belongs to Game 1 any more, and no theme overrides it
+   — a season that wants its own GAME OVER plate has to add a
+   body.theme-<name> #ov-gameover rule, and none does.
+   The source is 250x141, which is 16:9 to within half a percent, so `cover`
+   crops nothing off it. It is also SMALL: on a 1080p screen it is blown up
+   about 7.7x, against the 3.8x the old 500px plate took, so the lettering is
+   softer than it was. That is the file, not the CSS — re-render it larger and
+   this rule needs no change. */
+#ov-gameover{ background-image:var(--skin-gameover, url('../images/gameover.webp')); }
+/* Surviving runs one screen: the 6 AM card, which holds for exactly as long as
+   its cue plays and then drops the player back on the night list. `contain`
+   rather than `cover` — it is lettering on black, and cropping it would eat the
+   only thing on the card. */
+#ov-sixam{
+  background-image:var(--skin-s1-6am, url('../images/s1-6am.webp'));
+  background-size:contain;
+}
+#ov-dead{
+  /* the scrim is what keeps the buttons legible against the back room */
+  background-image:
+    linear-gradient(rgba(2,2,3,.50), rgba(2,2,3,.70)),
+    var(--skin-s1-dead-options, url('../images/s1-dead-options.webp'));
+}
+/* Game 2 changes the options screen and NOTHING else about dying or surviving:
+   the GAME OVER card above and the 6 AM card both stay on Game 1's art. This
+   plate is already almost entirely black — half its pixels are a flat 0 — so it
+   takes a far lighter scrim than the first game's lit back room, or the one
+   thing on it goes out. */
+body.theme-blue #ov-dead{
+  background-image:
+    linear-gradient(rgba(2,3,5,.26), rgba(2,3,5,.48)),
+    var(--skin-s2-dead-options, url('../images/s2-dead-options.webp'));
+}
+
+/* ---------- Game 3 "Fazbear Frights": green ----------
+   Same shape as the blue block above, and for the same reason: the four --red*
+   variables re-theme most of the UI on their own, and this list is the set of
+   components that hard-code their reds and so have to be restated. If a new
+   component starts hard-coding a colour, it belongs in BOTH lists. */
+body.theme-green{
+  --red:        #1f8f3a;
+  --red-bright: #46e06a;
+  --red-glow:   rgba(30,180,70,.55);
+}
+body.theme-green .btn.final{
+  border-color:#3fe878;
+  box-shadow:0 0 30px rgba(40,220,100,.50), inset 0 0 34px rgba(10,120,45,.55);
+  animation:finalPulseGreen 2.1s ease-in-out infinite;
+}
+@keyframes finalPulseGreen{
+  0%,100%{ box-shadow:0 0 24px rgba(40,220,100,.38), inset 0 0 30px rgba(10,120,45,.45); }
+  50%    { box-shadow:0 0 46px rgba(70,255,130,.80), inset 0 0 44px rgba(14,150,55,.70); }
+}
+body.theme-green .btn.final small{ color:#a9f0bd; }
+body.theme-green .btn.done{ border-color:#0d5c22; }
+body.theme-green .btn.done small{ color:#3fae5c; }
+body.theme-green .btn.locked{ color:#3f6a4c; border-color:#17301f; }
+body.theme-green .btn.locked small{ color:#2f5a3c; }
+body.theme-green .btn small{ color:#6f9a7c; }
+body.theme-green .btn:hover small{ color:#b8ecc6; }
+body.theme-green .btn.ghost{ color:#79c891; border-color:#124a24; }
+body.theme-green .btn.ghost:hover{ color:#5cff8c; box-shadow:0 0 18px rgba(30,180,70,.4); }
+body.theme-green .linkish{ color:#75a385; }
+body.theme-green .linkish:hover{ color:#3ddc6a; }
+body.theme-green h2.sub{ color:#93c8a4; }
+body.theme-green .note{ color:#84a892; }
+body.theme-green .note b{ color:#5cff8c; }
+/* Game 3 now has its own night-list photograph, so the diagonal weave is gone
+   the way it is for Games 1 and 2 — the picture is the texture.
+   Unlike Game 2's plate, this one needs NO lopsided wash. Its source was the
+   title screenshot and carried the same furniture — logo, NEW GAME, LOAD GAME, a
+   reset hint, a version stamp, a copyright line — but that was painted out of
+   the file itself rather than hidden under gradient (see the note on the asset
+   below). Burying it with a wash was tried first and it cost the whole picture:
+   the opacity needed to kill bright green text on a plate this dark took
+   Springtrap with it. So the wash here is the plain Game 1 shape, and light,
+   because the plate is nearly black to begin with. */
+body.theme-green #screen-nights{
+  background-image:
+    radial-gradient(ellipse at 50% 38%, rgba(0,110,40,.22) 0%, rgba(0,0,0,0) 64%),
+    linear-gradient(rgba(4,9,5,.40), rgba(5,10,6,.72)),
+    var(--skin-s3-menu-nights, url('../images/s3-menu-nights.webp'));
+}
+/* The options screen has its own plate now rather than borrowing Game 1's back
+   room. Kept light for the same reason Game 2's is: the plate is already mostly
+   black, and a heavy scrim puts the one lit thing on it out.
+   `contain`, not the `cover` the other .overlay.shot cards use, and for exactly
+   the reason the 6 AM card is contain — the plate is lettering, and cropping it
+   eats the words. It is 185x132, so cover on a 16:9 screen trims 15% off the top
+   and bottom and the phrase lands as "It's all in your" with the "mind." gone.
+   The gradient above it is unaffected: gradients have no intrinsic ratio, so
+   contain resolves to the full element for that layer and only the photo is
+   fitted. The bars either side of it are black on black. */
+body.theme-green #ov-dead{
+  background-image:
+    linear-gradient(rgba(2,10,4,.34), rgba(2,8,4,.56)),
+    var(--skin-s3-dead-options, url('../images/s3-dead-options.webp'));
+  background-size: contain;
+}
+
+/* ---------- Game 4 "Bad Dreams": crimson ----------
+   Deliberately NOT a palette. Games 2 and 3 restate the whole component list
+   because they move --red somewhere it is not; Game 4's plate is already the
+   default red, so overriding those variables would only make the menu differ
+   from itself. The class exists purely as a hook for the one thing that is
+   Game 4's own: its night-list photograph.
+
+   The wash is shaped to the picture rather than flat. Its brightest band by far
+   is the sky across the top third, which is exactly where the heading sits, so
+   that end is heavy. The middle is already near-black and takes almost nothing
+   — the house and whatever is in the foreground are the picture, and a wash
+   strong enough to be safe there would erase both. The bottom comes back up for
+   the night buttons and the footer line. */
+/* Game 4's options screen. Like Game 2's this changes the options card and
+   nothing else about dying — GAME OVER and the 6 AM card stay on Game 1's art.
+   The scrim is lighter than any of the others because the plate is darker than
+   any of the others: 73% of its pixels sit below luminance 16 and only half a
+   percent get above 96, against a mean of 12.9. Game 2's .26/.48 was tried here
+   first and it took the face out with the background. `cover` is left alone —
+   unlike Game 3's plate this one is a scene rather than lettering, so cropping
+   the edges costs nothing. */
+/* Game 4 is the first game to change the 6 AM card. `contain` is inherited from
+   the base rule and is what this plate wants: it is a clock on black, centred
+   and small, and `cover` on a 16:9 screen would blow it up and crop the frame
+   the digits sit in. No scrim — there is nothing on this card to keep legible
+   except the clock itself, and it is the only lit thing on the plate. */
+body.theme-crimson #ov-sixam{
+  background-image:var(--skin-s4-6am, url('../images/s4-6am.webp'));
+}
+body.theme-crimson #ov-dead{
+  background-image:
+    linear-gradient(rgba(3,1,2,.18), rgba(3,1,2,.38)),
+    var(--skin-s4-dead-options, url('../images/s4-dead-options.webp'));
+}
+body.theme-crimson #screen-nights{
+  background-image:
+    radial-gradient(ellipse at 50% 38%, rgba(150,0,14,.22) 0%, rgba(0,0,0,0) 62%),
+    linear-gradient(rgba(4,2,4,.74) 0%,  rgba(4,2,4,.42) 22%,
+                    rgba(4,2,4,.28) 55%, rgba(6,3,5,.88) 100%),
+    var(--skin-s4-menu-nights, url('../images/s4-menu-nights.webp'));
+}
+
+/* ---------- Game 5 "Below The Surface": ice blue ----------
+   Same shape as the blue and green blocks, and for the same reason: the four
+   --red* variables re-theme most of the UI on their own, and this list is the
+   set of components that hard-code their reds and so have to be restated. If a
+   new component starts hard-coding a colour, it belongs in ALL of these lists.
+
+   The class is `theme-ice` rather than `theme-blue` because Game 2 already owns
+   that word, and the two are genuinely different colours: Game 2 is a royal
+   blue (#0f5fc1) and this is a pale cyan-white ice (#b6f0ff on #2f8fb8). Side
+   by side in the game list they must not read as the same season. */
+body.theme-ice{
+  --red:        #2f8fb8;
+  --red-bright: #b6f0ff;
+  --red-glow:   rgba(120,220,255,.55);
+}
+body.theme-ice .btn.final{
+  border-color:#8fe8ff;
+  box-shadow:0 0 30px rgba(120,220,255,.50), inset 0 0 34px rgba(20,110,150,.55);
+  animation:finalPulseIce 2.1s ease-in-out infinite;
+}
+@keyframes finalPulseIce{
+  0%,100%{ box-shadow:0 0 24px rgba(120,220,255,.38), inset 0 0 30px rgba(20,110,150,.45); }
+  50%    { box-shadow:0 0 46px rgba(180,245,255,.80), inset 0 0 44px rgba(30,150,200,.70); }
+}
+body.theme-ice .btn.final small{ color:#cdf6ff; }
+body.theme-ice .btn.done{ border-color:#1d6480; }
+body.theme-ice .btn.done small{ color:#58b8d4; }
+body.theme-ice .btn.locked{ color:#3f5c68; border-color:#16303a; }
+body.theme-ice .btn.locked small{ color:#33505c; }
+body.theme-ice .btn small{ color:#7cb0c4; }
+body.theme-ice .btn:hover small{ color:#d2f2ff; }
+body.theme-ice .btn.ghost{ color:#86c4dc; border-color:#14485c; }
+body.theme-ice .btn.ghost:hover{ color:#7fe4ff; box-shadow:0 0 18px rgba(120,220,255,.4); }
+body.theme-ice .linkish{ color:#7ba4b6; }
+body.theme-ice .linkish:hover{ color:#66d8ff; }
+body.theme-ice h2.sub{ color:#a6cede; }
+/* The death note sits straight on the options photograph with no panel behind
+   it, and Game 5's photograph is the only bright one in the game — so it gets
+   the same treatment h2.sub and .linkish already get on the menus: lifted, and
+   given a shadow so it holds up over a light patch of picture. Buying the
+   contrast back with a heavier scrim instead would have cost the art, which is
+   the whole reason this plate was worth having. */
+body.theme-ice .note{ color:#c2dcea; text-shadow:0 1px 4px rgba(0,0,0,.95); }
+body.theme-ice .note b{ color:#b6f0ff; }
+/* The scroller's thumb is one more component that hard-codes its red, and it is
+   the only one that had been missed by every theme block in this file — a
+   Game 1 red stripe has been running down the right edge of Game 2's blue menu
+   and Game 3's green one all along, and it shows up hard against ice. Fixed for
+   this season; the blue and green blocks want the same two lines. */
+body.theme-ice .scroller::-webkit-scrollbar-track{ background:#050c12; }
+body.theme-ice .scroller::-webkit-scrollbar-thumb{
+  background:#0d3346; border:1px solid #1f6a8a;
+}
+/* The night list gets a LIGHT wash, and it can because the source art was
+   fixed rather than hidden. It arrived as a promo image with the SISTER
+   LOCATION logo baked across the right half — the same trap Games 1, 2 and 3
+   all hit, a menu photograph with its own lettering behind a menu that has
+   lettering of its own. Game 2 buried its text under a lopsided wash and lost
+   the whole picture doing it; this took Game 3's route and painted the logo out
+   of the file, which was cheap here because it sat on flat black clear of the
+   Funtime face. See build_s5_menu.py for the box and for how it was checked.
+
+   So what is left to cover is nothing, and the wash is only doing what every
+   other season's does: darkening a photograph enough that the buttons on top of
+   it stay readable. The plate is 400x200 against a 20:9 screen, near enough the
+   same ratio that `cover` shows essentially the whole image uncropped. */
+body.theme-ice #screen-nights{
+  background-image:
+    radial-gradient(ellipse at 50% 38%, rgba(30,150,210,.22) 0%, rgba(0,0,0,0) 64%),
+    linear-gradient(rgba(2,8,14,.42), rgba(3,10,16,.72)),
+    var(--skin-s5-menu-nights, url('../images/s5-menu-nights.webp'));
+}
+/* The options card. Game 5 is the first season whose plate is BRIGHT rather
+   than nearly black — mean luminance 67 against Game 4's 12.9, with 18% of it
+   above 96 — so this is the heaviest scrim of the five and not the lightest.
+   Every other season's note here warns against over-darkening a black plate;
+   this one is the opposite case and the numbers are why. Untouched art: the
+   source carries no lettering, so unlike the night list it needed no surgery. */
+body.theme-ice #ov-dead{
+  background-image:
+    linear-gradient(rgba(2,6,12,.62), rgba(2,6,12,.78)),
+    var(--skin-s5-dead-options, url('../images/s5-dead-options.webp'));
+}

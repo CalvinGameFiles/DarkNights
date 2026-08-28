@@ -1,0 +1,4 @@
+# backups and scratch
+*.bak
+Thumbs.db
+.DS_Store

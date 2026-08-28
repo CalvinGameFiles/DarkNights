@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dark Nights</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<canvas id="noise"></canvas>
+<div id="scanlines"></div>
+<div id="vignette"></div>
+
+<!-- ============ MAIN MENU ============ -->
+<section id="screen-main" class="screen active">
+  <!-- Users: named saves with a 6-digit password (users.js). Reads the open save's name. -->
+  <button class="corner-btn" id="usersBtn">Users</button>
+  <h1 class="title">Dark Nights</h1>
+  <h2 class="sub">Survive Until 6 AM</h2>
+  <button class="btn" data-go="games">Night Select</button>
+  <button class="btn" data-go="gameplay">Gameplay</button>
+  <button class="btn" id="libraryBtn">Library</button>
+  <button class="linkish" id="wipe">Erase Saved Progress</button>
+</section>
+
+<!-- ============ WHICH GAME? ============ -->
+<section id="screen-games" class="screen">
+  <div class="scroller">
+    <h2 class="heading">Which Game?</h2>
+    <h2 class="sub">Select A Location</h2>
+    <div id="gameList"></div>
+    <button class="btn ghost" data-go="main">&#8592; Back</button>
+  </div>
+</section>
+
+<!-- ============ NIGHT SELECT ============ -->
+<section id="screen-nights" class="screen">
+  <!-- Skins: one button per skin for THIS season (menu.js builds the list). -->
+  <button class="skins-btn" id="skinsBtn">Skins</button>
+  <!-- Custom Night: Game 1 only (menu.js hides it elsewhere). Opens screen-custom (custom.js). -->
+  <button class="custom-btn" id="customBtn" hidden>Custom Night</button>
+  <div id="skinsBox" class="skins-box">
+    <h3>Skins</h3>
+    <div id="skinList"></div>
+    <button class="btn ghost" id="skinsClose">Close</button>
+  </div>
+  <div class="scroller">
+    <h2 class="heading" id="nightsTitle">Freddy Fazbear&#39;s Pizza</h2>
+    <h2 class="sub" id="nightsSub">Game 1 &nbsp;&#8226;&nbsp; Five Nights</h2>
+    <div id="nightList"></div>
+    <button class="linkish" id="unlockAll">&#9670; Unlock All Nights</button>
+    <button class="btn ghost" data-go="games">&#8592; Back</button>
+  </div>
+</section>
+
+<!-- ============ GAMEPLAY / BRIEFING ============ -->
+<section id="screen-gameplay" class="screen">
+  <div class="scroller">
+    <h2 class="heading">Gameplay</h2>
+    <h2 class="sub">Night Guard Briefing</h2>
+
+    <div class="brief">
+      <h3>Controls</h3>
+      <div class="cols">
+        <div class="row"><b>A &nbsp;/ &#8592;</b><span>Toggle left door</span></div>
+        <div class="row"><b>D &nbsp;/ &#8594;</b><span>Toggle right door</span></div>
+        <div class="row"><b>Q &nbsp;(hold)</b><span>Left hall light</span></div>
+        <div class="row"><b>E &nbsp;(hold)</b><span>Right hall light</span></div>
+        <div class="row"><b>SPACE / S</b><span>Raise &#47; lower monitor</span></div>
+        <div class="row"><b>1 &#8230; 9</b><span>Switch camera</span></div>
+        <div class="row"><b>J &nbsp;(hold)</b><span>Radio jammer &#8212; monitor down</span></div>
+        <div class="row"><b>ESC</b><span>Pause</span></div>
+      </div>
+    </div>
+
+    <div class="brief">
+      <h3>How A Night Works</h3>
+      <div class="dossier">
+        Your shift runs <em>12 AM to 6 AM</em> &#8212; five real minutes. You never leave the office.<br>
+        <em>POWER</em> is the whole game. Doors, hall lights, the monitor and the jammer all drain it,
+        and the building itself drains it just by being open. Hit zero and everything dies:
+        doors roll up, lights go out, and something walks in.<br>
+        Each animatronic has its own rule. Learn the rule, spend the least power that answers it.
+      </div>
+    </div>
+
+    <!-- There used to be a "Who Is Out There" dossier here, naming every
+         animatronic and spelling out exactly how each one kills you. It has been
+         cut on purpose: knowing the rules in advance is what stops the first
+         night being frightening. Learn them the hard way. -->
+
+    <button class="btn final" id="quickStart">Begin Night 1<small>Freddy Fazbear&#39;s Pizza</small></button>
+    <button class="btn ghost" data-go="main">&#8592; Back</button>
+  </div>
+</section>
+
+<!-- ============ CUSTOM NIGHT (Game 1) — seven dials and a Play button ============
+     Hover an icon and scroll to turn its AI dial 0..20; custom.js builds the
+     cards and starts the night as "Night C". -->
+<section id="screen-custom" class="screen">
+  <div class="scroller">
+    <h2 class="heading">Custom Night</h2>
+    <h2 class="sub">Set The Dials &nbsp;&#8226;&nbsp; 0 Asleep &#8212; 20 Relentless</h2>
+    <div class="cn-grid" id="customGrid"></div>
+    <button class="btn final cn-play" id="customPlay">Play<small>Night C</small></button>
+    <button class="btn ghost" data-go="nights">&#8592; Back</button>
+  </div>
+</section>
+
+<!-- ============ USERS — named saves, opened with a 6-digit password ============
+     Every save is listed; click yours and the password bar pops up. Creating one
+     is two steps, one field each: the name, then the password (users.js). -->
+<section id="screen-users" class="screen">
+  <div class="users-panel">
+    <h2 class="heading">Users</h2>
+    <p class="note" id="userStatus"></p>
+    <button class="btn" id="btnNewSave">Create New Game</button>
+    <button class="btn danger" id="btnSignOut">Log Out</button>
+    <div class="sv-list" id="saveList"></div>
+    <p class="note small" id="authNote"></p>
+  </div>
+  <button class="btn ghost" data-go="main">&#8592; Back</button>
+</section>
+
+<section id="screen-saveform" class="screen">
+  <div class="users-panel narrow">
+    <h2 class="heading" id="saveFormTitle">Create New Game</h2>
+    <p class="note" id="saveFormHint"></p>
+    <input id="saveName" class="fld" type="text" maxlength="20" autocomplete="off" spellcheck="false" placeholder="Save name">
+    <input id="savePass" class="fld" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6-digit password">
+    <p class="note small" id="saveFormNote"></p>
+    <p class="note err" id="saveFormErr"></p>
+    <div class="form-btns">
+      <button class="btn" id="saveFormGo">Submit</button>
+      <button class="btn" id="saveFormBack">Back</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LIBRARY — intro clip, then the book ============ -->
+<section id="screen-library-intro" class="screen">
+  <video id="libraryVideo" playsinline preload="auto" src="video/library-intro.mp4"></video>
+</section>
+
+<section id="screen-library" class="screen">
+  <div class="book">
+    <div class="tabs" id="libraryTabs">
+      <button class="tab brown on" data-chapter="chars">Characters</button>
+      <button class="tab grey" data-chapter="extras">Extras</button>
+      <button class="tab red" data-chapter="rewards">Rewards</button>
+      <button class="tab black" data-chapter="boss">Boss Levels</button>
+    </div>
+
+    <!-- Characters: one per page, arrow keys turn the pages (library.js). -->
+    <div class="page on" id="chapter-chars">
+      <div class="entry" id="charEntry">
+        <div class="portrait" id="charImg"></div>
+        <div class="words">
+          <h3 id="charName"></h3>
+          <p id="charHow"></p>
+        </div>
+      </div>
+      <p class="empty" id="charEmpty">Nothing here yet.</p>
+      <div class="pager">
+        <button id="charPrev" class="arrow">&#9664;</button>
+        <span id="charPage"></span>
+        <button id="charNext" class="arrow">&#9654;</button>
+      </div>
+    </div>
+
+    <!-- Extras: the bonus characters — the Custom Night exclusives. Same shape
+         as Characters, its own list (LIBRARY_EXTRAS) and its own page counter. -->
+    <div class="page" id="chapter-extras">
+      <div class="entry" id="extraEntry">
+        <div class="portrait" id="extraImg"></div>
+        <div class="words">
+          <h3 id="extraName"></h3>
+          <p id="extraHow"></p>
+        </div>
+      </div>
+      <p class="empty" id="extraEmpty">Nothing here yet.</p>
+      <div class="pager">
+        <button id="extraPrev" class="arrow">&#9664;</button>
+        <span id="extraPage"></span>
+        <button id="extraNext" class="arrow">&#9654;</button>
+      </div>
+    </div>
+
+    <!-- Rewards: empty until there are rewards to list. -->
+    <div class="page" id="chapter-rewards">
+      <p class="empty">Nothing here yet.</p>
+    </div>
+
+    <!-- Boss Levels: the secret night. Empty until it exists. -->
+    <div class="page" id="chapter-boss">
+      <p class="empty">Nothing here yet.</p>
+    </div>
+  </div>
+  <button class="btn ghost" data-go="main">&#8592; Back</button>
+</section>
+
+<!-- ============ GAME ============ -->
+<div id="screen-game"><canvas id="game" width="1280" height="576"></canvas></div>
+<div id="s2mask"></div>
+<div id="scare"></div>
+<!-- An anime-theme scare that ships as a VIDEO plays here instead of #scare;
+     its soundtrack is the scream. See the mp4 convention in anime.js. -->
+<video id="scareVideo" playsinline preload="auto"></video>
+
+<!-- ============ PAUSE ============ -->
+<div id="ov-pause" class="overlay">
+  <h2 class="heading">Paused</h2>
+  <button class="btn" id="pResume">Resume</button>
+  <button class="btn" id="pRestart">Restart Night</button>
+  <button class="btn ghost" id="pQuit">Quit To Menu</button>
+</div>
+
+<!-- ============ GAME OVER — no controls, 15s or SPACE ============ -->
+<div id="ov-gameover" class="overlay shot"></div>
+
+<!-- ============ GAME OVER OPTIONS — waits on a button ============ -->
+<div id="ov-dead" class="overlay shot">
+  <p class="note" id="deadNote"></p>
+  <button class="btn" id="dRetry">Try Again</button>
+  <button class="btn ghost" id="dQuit">Night Select</button>
+</div>
+
+<!-- ============ NIGHT CLEAR — no controls, holds for the 6 AM cue ============ -->
+<div id="ov-sixam" class="overlay shot"></div>
+
+<script src="js/anime.js"></script>
+<script src="js/data.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/menu.js"></script>
+<script src="js/users.js"></script>
+<script src="js/library.js"></script>
+<script src="js/game1.js"></script>
+<script src="js/registry.js"></script>
+<script src="js/custom.js"></script>
+<script src="js/game2.js"></script>
+<script src="js/game3.js"></script>
+<script src="js/game4.js"></script>
+<script src="js/game5.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
