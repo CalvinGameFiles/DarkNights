@@ -2,3 +2,13 @@
 *.bak
 Thumbs.db
 .DS_Store
+
+# Android app build (the cloud build makes the APK; the signing key stays on this PC)
+android/app/src/main/assets/
+android/.gradle/
+android/build/
+android/app/build/
+*.apk
+*.p12
+*.jks
+android/signing-password.txt
